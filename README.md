@@ -56,3 +56,7 @@ Après les tests réels, corriger les erreurs et ajouter un commit décrivant un
 
 ## Références
 https://docs.flutter.dev/ • https://pub.dev/packages/image_picker • https://pub.dev/packages/url_launcher • https://docs.github.com/en/repositories
+
+
+## Mise à jour : photos et persistance
+Les cinq photos réelles remplacent les images de démonstration. Les prestations, favoris et images choisies sont sauvegardés localement avec SharedPreferences. Sur Chrome, utiliser le même port (flutter run -d chrome --web-port=8080). Le stockage du navigateur est limité et peut être effacé. Les données déjà enregistrées peuvent prendre priorité sur les images initiales. Exécuter flutter pub get, flutter analyze et flutter test. Cette version fusionnée n’a pas été compilée dans notre environnement.

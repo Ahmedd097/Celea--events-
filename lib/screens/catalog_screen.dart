@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import '../models/service.dart';
 import '../widgets/service_card.dart';
@@ -12,19 +14,55 @@ class CatalogScreen extends StatefulWidget {
 }
 class _CatalogScreenState extends State<CatalogScreen> {
   final services = List.generate(5, (i) => Service(name: ['Brunch floral', 'Douceurs personnalisées', 'Bienvenue bébé', 'Anniversaire enchanté', 'Réception élégante'][i], price: [450.0, 85.0, 320.0, 280.0, 650.0][i], description: 'Une composition raffinée et personnalisable pour vos moments précieux. Tarif indicatif de démonstration.', category: categories[i], asset: 'assets/images/event_$i.png', available: i != 4));
+  final storage = SharedPreferencesAsync();
+  bool loading = true;
+  Future<void> pendingSave = Future<void>.value();
+  @override
+  void initState() {
+    super.initState();
+    loadServices();
+  }
+  // Restaure les prestations avant de permettre les modifications.
+  Future<void> loadServices() async {
+    try {
+      final raw = await storage.getString('celea_services_v1');
+      if (!mounted) return;
+      if (raw != null) {
+        final restored = (jsonDecode(raw) as List).map((item) => Service.fromJson(Map<String, dynamic>.from(item as Map))).toList();
+        setState(() { services.clear(); services.addAll(restored); });
+      }
+    } catch (_) {
+      if (mounted) notify('Impossible de charger les données locales.');
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+  // Les sauvegardes sont ordonnées pour éviter les écritures concurrentes.
+  Future<void> saveServices() {
+    final snapshot = jsonEncode(services.map((s) => s.toJson()).toList());
+    pendingSave = pendingSave.then((_) async {
+      try {
+        await storage.setString('celea_services_v1', snapshot);
+      } catch (_) {
+        if (mounted) notify('Sauvegarde locale impossible : espace insuffisant ou stockage indisponible.');
+      }
+    });
+    return pendingSave;
+  }
   String query = '', category = 'Tout', availability = 'Toutes';
   void notify(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-  void toggle(Service s) { setState(() => s.favorite = !s.favorite); notify(s.favorite ? 'Ajouté aux favoris' : 'Retiré des favoris'); }
+  void toggle(Service s) { setState(() => s.favorite = !s.favorite); saveServices(); notify(s.favorite ? 'Ajouté aux favoris' : 'Retiré des favoris'); }
   Future<void> edit([Service? s]) async {
     final result = await Navigator.push<Service>(context, MaterialPageRoute(builder: (_) => AddService(service: s)));
     if (!mounted || result == null) return;
     setState(() { if (s == null) { services.add(result); } else { services[services.indexOf(s)] = result; } });
-    notify('Prestation enregistrée');
+    await saveServices();
+    if (mounted) notify('Prestation enregistrée');
   }
   Future<void> remove(Service s) async {
     final confirmed = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: const Text('Supprimer la prestation ?'), content: Text(s.name), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')), ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Confirmer'))]));
     if (!mounted || confirmed != true) return;
-    setState(() => services.remove(s)); notify('Prestation supprimée');
+    setState(() => services.remove(s)); await saveServices(); if (mounted) notify('Prestation supprimée');
   }
   Future<void> open(Service s) async {
     final action = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => ServiceDetails(service: s, toggle: () => toggle(s))));
@@ -35,6 +73,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   void favorites() => Navigator.push(context, MaterialPageRoute(builder: (_) => FavoritesScreen(services: services, toggle: toggle)));
   @override
   Widget build(BuildContext context) {
+    if (loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     // Les filtres produisent une nouvelle liste sans modifier les données.
     final visible = services.where((s) => '${s.name} ${s.category}'.toLowerCase().contains(query.toLowerCase()) && (category == 'Tout' || category == s.category) && (availability == 'Toutes' || s.available == (availability == 'Disponibles'))).toList();
     final wide = MediaQuery.sizeOf(context).width >= 900;

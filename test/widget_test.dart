@@ -1,3 +1,5 @@
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:celea_events/main.dart';
@@ -5,6 +7,7 @@ import 'package:celea_events/screens/add_service.dart';
 import 'package:celea_events/models/service.dart';
 import 'package:flutter/services.dart';
 void main() {
+  setUp(() { SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty(); });
   Future<void> start(WidgetTester t) async { await t.pumpWidget(const CeleaApp()); await t.pumpAndSettle(); }
   testWidgets('Catalogue et recherche', (t) async { await start(t); expect(find.text('5 prestations'), findsOneWidget); await t.enterText(find.byKey(const Key('search')), 'Brunch'); await t.pumpAndSettle(); expect(find.text('1 prestations'), findsOneWidget); });
   testWidgets('Filtre disponibilité', (t) async { await start(t); await t.tap(find.text('Indisponibles')); await t.pumpAndSettle(); expect(find.text('1 prestations'), findsOneWidget); });
