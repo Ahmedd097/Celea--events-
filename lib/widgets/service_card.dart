@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/service.dart';
 import 'service_image.dart';
 class ServiceCard extends StatelessWidget {

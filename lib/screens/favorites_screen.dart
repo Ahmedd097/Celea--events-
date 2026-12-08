@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/service.dart';
 import '../widgets/service_image.dart';
 class FavoritesScreen extends StatefulWidget {
